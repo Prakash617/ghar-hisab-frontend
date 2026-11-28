@@ -509,7 +509,7 @@ export function ReceiptHistoryPanel({
         onOpenChange={(open) => !open && setSharingReceipt(null)}
         mode="receipt"
         receipt={sharingReceipt}
-        tenantPhone={sharingReceipt?.tenant_contact || tenantPhone || null}
+        tenantPhone={tenantPhone || sharingReceipt?.tenant_contact || null}
       />
     </>
   );

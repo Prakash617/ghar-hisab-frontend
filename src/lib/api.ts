@@ -27,6 +27,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   }
 
   const response = await fetch(`${API_BASE}${endpoint}`, {
+    cache: "no-store",
     ...fetchOptions,
     headers,
   });

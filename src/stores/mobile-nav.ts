@@ -32,8 +32,8 @@ export const DEFAULT_MOBILE_NAV_HREFS = [
   "/dashboard",
   "/houses",
   "/rooms",
-  "/payments",
-  "/emails",
+  "/bulk-billing",
+  "/settings",
 ];
 
 const STORAGE_KEY = "gharhisab-mobile-nav-items";

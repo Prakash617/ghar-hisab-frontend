@@ -315,7 +315,9 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
   const recentReceipts = data?.recent_receipts || [];
   const pastTenants: any[] = data?.past_tenants || [];
   const nextPreviousUnits: number = data?.next_previous_units ?? (payments[0]?.current_units ?? tenant?.initial_unit ?? 0);
-  const totalPaidAll = payments.reduce((acc: number, p: any) => acc + (parseFloat(p.total_paid) || 0), 0);
+  const totalPaidAll = data?.total_collected != null
+    ? parseFloat(data.total_collected) || 0
+    : payments.reduce((acc: number, p: any) => acc + (parseFloat(p.total_paid) || 0), 0);
 
   // Nepali today date (BS Bikram Sambat)
   const todayNepaliDate = data?.today_nepali_date || data?.current_billing_month || getTodayNepaliDate();
@@ -665,6 +667,14 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["room", roomId] });
+      queryClient.invalidateQueries({ queryKey: ["room"] });
+      queryClient.invalidateQueries({ queryKey: ["rooms"] });
+      queryClient.invalidateQueries({ queryKey: ["houses"] });
+      queryClient.invalidateQueries({ queryKey: ["receipts"] });
+      queryClient.invalidateQueries({ queryKey: ["payments"] });
+      queryClient.invalidateQueries({ queryKey: ["batch-reminders-preview"] });
+      queryClient.invalidateQueries({ queryKey: ["pending-preview", roomId] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       setIsTenantModalOpen(false);
       toast.success("Tenant information saved successfully!");
     },

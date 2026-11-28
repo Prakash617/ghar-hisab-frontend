@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { roomsApi, housesApi } from "@/lib/api";
 import { useTranslation } from "@/i18n/provider";
-import { DoorOpen, Search, Filter, Home, CheckCircle2, AlertCircle, ArrowRight, Plus, Loader2, X, ClipboardList } from "lucide-react";
+import { DoorOpen, Search, Filter, Home, CheckCircle2, AlertCircle, ArrowRight, Plus, Loader2, X, ClipboardList, Pencil, Trash2, AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { toast } from "@/components/ui/toast";
 import { compareRoomNumbers } from "@/lib/utils";
@@ -31,6 +31,9 @@ function RoomsContent() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [addForm, setAddForm] = useState({ house: "", room_number: "", room_name: "" });
+  const [editingRoom, setEditingRoom] = useState<any>(null);
+  const [editForm, setEditForm] = useState({ house: "", room_number: "", room_name: "" });
+  const [deletingRoom, setDeletingRoom] = useState<any>(null);
 
   useEffect(() => {
     if (houseIdParam) {
@@ -62,6 +65,43 @@ function RoomsContent() {
       toast.error(err?.message || (locale === "ne" ? "कोठा थप्न असफल।" : "Failed to add room."));
     },
   });
+
+  const updateRoomMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: { house: number; room_number: string; room_name?: string } }) =>
+      roomsApi.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rooms"] });
+      queryClient.invalidateQueries({ queryKey: ["houses"] });
+      setEditingRoom(null);
+      setEditForm({ house: "", room_number: "", room_name: "" });
+      toast.success(locale === "ne" ? "कोठा सफलतापूर्वक अद्यावधिक भयो।" : "Room updated successfully!");
+    },
+    onError: (err: any) => {
+      toast.error(err?.message || (locale === "ne" ? "कोठा अद्यावधिक गर्न असफल।" : "Failed to update room."));
+    },
+  });
+
+  const deleteRoomMutation = useMutation({
+    mutationFn: (id: number) => roomsApi.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rooms"] });
+      queryClient.invalidateQueries({ queryKey: ["houses"] });
+      setDeletingRoom(null);
+      toast.success(locale === "ne" ? "कोठा मेटाइयो।" : "Room deleted successfully.");
+    },
+    onError: (err: any) => {
+      toast.error(err?.message || (locale === "ne" ? "कोठा मेटाउन असफल।" : "Failed to delete room."));
+    },
+  });
+
+  const openEditRoom = (room: any) => {
+    setEditingRoom(room);
+    setEditForm({
+      house: String(room.house || ""),
+      room_number: room.room_number || "",
+      room_name: room.room_name || "",
+    });
+  };
 
   const toggleMutation = useMutation({
     mutationFn: (roomId: number) => roomsApi.toggleStatus(roomId),
@@ -280,13 +320,12 @@ function RoomsContent() {
               </div>
             ))
           : sortedRooms.map((room: any) => (
-              <Link
+              <div
                 key={room.id}
-                href={`/rooms/${room.id}`}
-                className="group block rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md active:scale-[0.98]"
+                className="group rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md flex flex-col justify-between"
               >
                 <div className="flex items-start justify-between gap-2.5">
-                  <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                  <Link href={`/rooms/${room.id}`} className="flex items-start gap-2.5 min-w-0 flex-1">
                     <div
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
                         room.is_occupied
@@ -313,36 +352,65 @@ function RoomsContent() {
                         </span>
                       </div>
                     </div>
-                  </div>
+                  </Link>
 
-                  <span
-                    className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                      room.is_occupied
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                        : "bg-slate-100 text-slate-700 border border-slate-200"
-                    }`}
-                  >
-                    <span className={`h-1.5 w-1.5 rounded-full ${room.is_occupied ? "bg-emerald-500" : "bg-slate-400"}`}></span>
-                    {room.is_occupied ? t("roomDetail.occupied") : t("roomDetail.vacant")}
-                  </span>
+                  <div className="flex flex-col items-end gap-1.5 shrink-0">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                        room.is_occupied
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                          : "bg-slate-100 text-slate-700 border border-slate-200"
+                      }`}
+                    >
+                      <span className={`h-1.5 w-1.5 rounded-full ${room.is_occupied ? "bg-emerald-500" : "bg-slate-400"}`}></span>
+                      {room.is_occupied ? t("roomDetail.occupied") : t("roomDetail.vacant")}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleMutation.mutate(room.id)}
+                      disabled={toggleMutation.isPending}
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                        room.is_active
+                          ? "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                          : "bg-rose-50 text-rose-700 hover:bg-rose-100"
+                      }`}
+                      title={locale === "ne" ? "स्थिति परिवर्तन गर्न क्लिक गर्नुहोस्" : "Click to toggle active status"}
+                    >
+                      {room.is_active ? t("houses.active") : t("houses.inactive")}
+                    </button>
+                  </div>
                 </div>
 
-                <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="font-semibold text-sky-600 group-hover:text-sky-700 inline-flex items-center gap-1">
+                <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                  <Link
+                    href={`/rooms/${room.id}`}
+                    className="font-semibold text-sky-600 hover:text-sky-700 inline-flex items-center gap-1"
+                  >
                     {t("rooms.viewDetails")}
                     <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                      room.is_active
-                        ? "bg-slate-100 text-slate-700"
-                        : "bg-rose-50 text-rose-700"
-                    }`}
-                  >
-                    {room.is_active ? t("houses.active") : t("houses.inactive")}
-                  </span>
+                  </Link>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditRoom(room)}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 active:scale-95 transition-all cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      {t("common.edit")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeletingRoom(room)}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 active:scale-95 transition-all cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {t("common.delete")}
+                    </button>
+                  </div>
                 </div>
-              </Link>
+              </div>
             ))}
 
         {!roomsLoading && sortedRooms.length === 0 && (
@@ -442,6 +510,152 @@ function RoomsContent() {
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Room Dialog */}
+      <Dialog open={!!editingRoom} onOpenChange={(open) => !open && setEditingRoom(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("houseDetail.editRoom")}</DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!editingRoom) return;
+              if (!editForm.house) {
+                toast.error(locale === "ne" ? "कृपया घर छान्नुहोस्।" : "Please select a house.");
+                return;
+              }
+              if (!editForm.room_number.trim()) {
+                toast.error(locale === "ne" ? "कोठा नम्बर आवश्यक छ।" : "Room number is required.");
+                return;
+              }
+              updateRoomMutation.mutate({
+                id: editingRoom.id,
+                data: {
+                  house: parseInt(editForm.house),
+                  room_number: editForm.room_number.trim(),
+                  room_name: editForm.room_name.trim(),
+                },
+              });
+            }}
+            className="space-y-4 pt-2"
+          >
+            <div>
+              <Label className="text-xs font-semibold text-slate-700">{t("rooms.selectHouse")}</Label>
+              <select
+                value={editForm.house}
+                onChange={(e) => setEditForm({ ...editForm, house: e.target.value })}
+                required
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-base sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 shadow-2xs"
+              >
+                <option value="" disabled>-- {locale === "ne" ? "घर छान्नुहोस्" : "Select a house"} --</option>
+                {houses?.map((h: any) => (
+                  <option key={h.id} value={h.id}>
+                    {h.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <Label className="text-xs font-semibold text-slate-700">{t("rooms.roomNumber")}</Label>
+              <Input
+                value={editForm.room_number}
+                onChange={(e) => setEditForm({ ...editForm, room_number: e.target.value })}
+                placeholder="e.g. 101, 1, 2A"
+                required
+                className="mt-1 text-base sm:text-sm"
+              />
+            </div>
+
+            <div>
+              <Label className="text-xs font-semibold text-slate-700">{t("rooms.roomName")}</Label>
+              <Input
+                value={editForm.room_name}
+                onChange={(e) => setEditForm({ ...editForm, room_name: e.target.value })}
+                placeholder="e.g. Ground Floor Front, Kirana"
+                className="mt-1 text-base sm:text-sm"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <Button
+                type="submit"
+                disabled={updateRoomMutation.isPending}
+                className="flex-1 bg-sky-500 hover:bg-sky-600 text-white py-2.5 text-sm"
+              >
+                {updateRoomMutation.isPending ? (
+                  <span className="flex items-center gap-1.5">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {t("common.loading")}
+                  </span>
+                ) : (
+                  t("common.save")
+                )}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditingRoom(null)}
+                className="flex-1 py-2.5 text-sm"
+              >
+                {t("common.cancel")}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Room Confirmation Dialog */}
+      <Dialog open={!!deletingRoom} onOpenChange={(open) => !open && setDeletingRoom(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
+                <AlertTriangle className="h-5 w-5 text-rose-600" />
+              </div>
+              <div>
+                <DialogTitle>{t("houseDetail.deleteRoom")}</DialogTitle>
+                <p className="text-xs text-slate-500 mt-1">
+                  {deletingRoom?.room_name || `${t("rooms.room")} ${deletingRoom?.room_number}`}
+                  {deletingRoom?.house_name ? ` (${deletingRoom.house_name})` : ""}
+                </p>
+              </div>
+            </div>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <p className="text-sm text-slate-600">
+              {t("houseDetail.deleteRoomConfirm")}
+            </p>
+            <div className="flex gap-2 pt-2">
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={deleteRoomMutation.isPending}
+                onClick={() => deletingRoom && deleteRoomMutation.mutate(deletingRoom.id)}
+                className="flex-1 bg-rose-600 hover:bg-rose-700 text-white"
+              >
+                {deleteRoomMutation.isPending ? (
+                  <span className="flex items-center gap-1.5">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {t("common.loading")}
+                  </span>
+                ) : (
+                  t("common.delete")
+                )}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDeletingRoom(null)}
+                className="flex-1"
+              >
+                {t("common.cancel")}
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </section>

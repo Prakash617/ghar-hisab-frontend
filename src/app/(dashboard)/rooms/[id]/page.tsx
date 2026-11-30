@@ -1082,7 +1082,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
               {unpaidCount > 0 && (
                 <button
                   onClick={() => setIsPendingEmailModalOpen(true)}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 font-semibold text-sky-700 shadow-2xs hover:bg-sky-100 active:scale-95 transition cursor-pointer"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50/80 backdrop-blur-sm px-3 py-2 font-semibold text-sky-700 shadow-sm hover:bg-sky-100 hover:shadow-md active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/20"
                 >
                   <Mail className="h-3.5 w-3.5 shrink-0" />
                   <span>{t("roomDetail.sendBillsNotice")}</span>
@@ -1092,7 +1092,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
                 <button
                   onClick={() => sendPendingSmsMutation.mutate()}
                   disabled={sendPendingSmsMutation.isPending || !tenant?.contact}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 font-semibold text-emerald-700 shadow-2xs hover:bg-emerald-100 active:scale-95 transition disabled:opacity-50 cursor-pointer"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/80 backdrop-blur-sm px-3 py-2 font-semibold text-emerald-700 shadow-sm hover:bg-emerald-100 hover:shadow-md active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/20"
                 >
                   <MessageSquare className="h-3.5 w-3.5 shrink-0" />
                   <span>{sendPendingSmsMutation.isPending ? t("roomDetail.sendingSms") : t("roomDetail.sendSmsNotice")}</span>
@@ -1100,7 +1100,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
               )}
               <button
                 onClick={() => setIsEmailHistoryOpen(true)}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-violet-300 bg-violet-50 px-3 py-2 font-semibold text-violet-700 shadow-2xs hover:bg-violet-100 active:scale-95 transition cursor-pointer"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50/80 backdrop-blur-sm px-3 py-2 font-semibold text-violet-700 shadow-sm hover:bg-violet-100 hover:shadow-md active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/20"
               >
                 <FileText className="h-3.5 w-3.5 shrink-0" />
                 <span>{t("roomDetail.sentEmailsHistory")}</span>
@@ -1974,7 +1974,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
             {unpaidCount > 0 && (
               <button
                 onClick={() => setIsPendingEmailModalOpen(true)}
-                className="inline-flex items-center gap-2 rounded-lg bg-sky-100 px-4 py-2.5 text-sm font-semibold text-sky-700 transition hover:bg-sky-200"
+                className="inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50/80 backdrop-blur-sm px-4 py-2.5 text-sm font-semibold text-sky-700 shadow-sm hover:bg-sky-100 hover:shadow-md active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/20"
               >
                 <Mail className="h-4 w-4" />
                 3) {t("roomDetail.sendBillsNotice")}
@@ -1982,7 +1982,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
             )}
             <button
               onClick={() => setIsEmailHistoryOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg bg-violet-100 px-4 py-2.5 text-sm font-semibold text-violet-700 transition hover:bg-violet-200"
+              className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50/80 backdrop-blur-sm px-4 py-2.5 text-sm font-semibold text-violet-700 shadow-sm hover:bg-violet-100 hover:shadow-md active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/20"
             >
               <FileText className="h-4 w-4" />
               {t("roomDetail.sentEmailsHistory")}

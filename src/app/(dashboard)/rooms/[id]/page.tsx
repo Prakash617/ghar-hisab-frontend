@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatCurrency, formatDateTime, getMediaUrl } from "@/lib/utils";
+import { cn, formatCurrency, formatDateTime, getMediaUrl } from "@/lib/utils";
 import { ReceiptHistoryPanel } from "@/components/payments/receipt-history-panel";
 import { ShareCardDialog } from "@/components/payments/share-card-dialog";
 import { SendBillDialog } from "@/components/payments/send-bill-dialog";
@@ -180,6 +180,22 @@ function TenantPortalLinkBox({
     </div>
   );
 }
+
+const QUICK_ACTION_PILL_BASE =
+  "group inline-flex items-center whitespace-nowrap rounded-full border font-semibold backdrop-blur-md shadow-xs transition-all duration-200 cursor-pointer hover:-translate-y-px hover:shadow-md active:translate-y-0 active:scale-[0.98] active:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:hover:translate-y-0 disabled:active:scale-100";
+
+const QUICK_ACTION_PILL_SIZE = {
+  mobile: "min-h-10 gap-1.5 px-3.5 py-2 text-xs",
+  desktop: "gap-2 px-4 py-2.5 text-sm",
+} as const;
+
+const QUICK_ACTION_PILL_TONE = {
+  sky: "border-sky-200/90 bg-sky-50/85 text-sky-700 shadow-sky-900/5 hover:border-sky-300/90 hover:bg-sky-100/90 hover:text-sky-800 hover:shadow-sky-900/10 focus-visible:ring-sky-500/45 dark:border-sky-800/80 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:border-sky-700 dark:hover:bg-sky-900/70 dark:hover:text-sky-200 dark:focus-visible:ring-sky-400/50",
+  emerald:
+    "border-emerald-200/90 bg-emerald-50/85 text-emerald-700 shadow-emerald-900/5 hover:border-emerald-300/90 hover:bg-emerald-100/90 hover:text-emerald-800 hover:shadow-emerald-900/10 focus-visible:ring-emerald-500/45 dark:border-emerald-800/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:border-emerald-700 dark:hover:bg-emerald-900/70 dark:hover:text-emerald-200 dark:focus-visible:ring-emerald-400/50 disabled:hover:border-emerald-200/90 disabled:hover:bg-emerald-50/85 disabled:hover:text-emerald-700 dark:disabled:hover:border-emerald-800/80 dark:disabled:hover:bg-emerald-950/60 dark:disabled:hover:text-emerald-300",
+  violet:
+    "border-violet-200/90 bg-violet-50/85 text-violet-700 shadow-violet-900/5 hover:border-violet-300/90 hover:bg-violet-100/90 hover:text-violet-800 hover:shadow-violet-900/10 focus-visible:ring-violet-500/45 dark:border-violet-800/80 dark:bg-violet-950/60 dark:text-violet-300 dark:hover:border-violet-700 dark:hover:bg-violet-900/70 dark:hover:text-violet-200 dark:focus-visible:ring-violet-400/50",
+} as const;
 
 export default function RoomDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -1078,31 +1094,39 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
         {mobileTab === "bills" && (
           <div className="space-y-3.5 pb-16">
             {/* Secondary Quick Action Pills (Primary Add Bill & Record Payment live in the bottom dock) */}
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
               {unpaidCount > 0 && (
                 <button
+                  type="button"
                   onClick={() => setIsPendingEmailModalOpen(true)}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50/80 backdrop-blur-sm px-3 py-2 font-semibold text-sky-700 shadow-sm hover:bg-sky-100 hover:shadow-md active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/20"
+                  className={cn(QUICK_ACTION_PILL_BASE, QUICK_ACTION_PILL_SIZE.mobile, QUICK_ACTION_PILL_TONE.sky)}
                 >
-                  <Mail className="h-3.5 w-3.5 shrink-0" />
+                  <Mail className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
                   <span>{t("roomDetail.sendBillsNotice")}</span>
                 </button>
               )}
               {unpaidCount > 0 && (
                 <button
+                  type="button"
                   onClick={() => sendPendingSmsMutation.mutate()}
                   disabled={sendPendingSmsMutation.isPending || !tenant?.contact}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/80 backdrop-blur-sm px-3 py-2 font-semibold text-emerald-700 shadow-sm hover:bg-emerald-100 hover:shadow-md active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/20"
+                  title={!tenant?.contact ? (locale === "ne" ? "भाडावालको फोन नम्बर छैन" : "Tenant phone number is required") : undefined}
+                  className={cn(QUICK_ACTION_PILL_BASE, QUICK_ACTION_PILL_SIZE.mobile, QUICK_ACTION_PILL_TONE.emerald)}
                 >
-                  <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                  {sendPendingSmsMutation.isPending ? (
+                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                  ) : (
+                    <MessageSquare className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-enabled:group-hover:scale-110" />
+                  )}
                   <span>{sendPendingSmsMutation.isPending ? t("roomDetail.sendingSms") : t("roomDetail.sendSmsNotice")}</span>
                 </button>
               )}
               <button
+                type="button"
                 onClick={() => setIsEmailHistoryOpen(true)}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50/80 backdrop-blur-sm px-3 py-2 font-semibold text-violet-700 shadow-sm hover:bg-violet-100 hover:shadow-md active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/20"
+                className={cn(QUICK_ACTION_PILL_BASE, QUICK_ACTION_PILL_SIZE.mobile, QUICK_ACTION_PILL_TONE.violet)}
               >
-                <FileText className="h-3.5 w-3.5 shrink-0" />
+                <FileText className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
                 <span>{t("roomDetail.sentEmailsHistory")}</span>
               </button>
             </div>
@@ -1973,19 +1997,37 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
             </button>
             {unpaidCount > 0 && (
               <button
+                type="button"
                 onClick={() => setIsPendingEmailModalOpen(true)}
-                className="inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50/80 backdrop-blur-sm px-4 py-2.5 text-sm font-semibold text-sky-700 shadow-sm hover:bg-sky-100 hover:shadow-md active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/20"
+                className={cn(QUICK_ACTION_PILL_BASE, QUICK_ACTION_PILL_SIZE.desktop, QUICK_ACTION_PILL_TONE.sky)}
               >
-                <Mail className="h-4 w-4" />
-                3) {t("roomDetail.sendBillsNotice")}
+                <Mail className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                <span>3) {t("roomDetail.sendBillsNotice")}</span>
+              </button>
+            )}
+            {unpaidCount > 0 && (
+              <button
+                type="button"
+                onClick={() => sendPendingSmsMutation.mutate()}
+                disabled={sendPendingSmsMutation.isPending || !tenant?.contact}
+                title={!tenant?.contact ? (locale === "ne" ? "भाडावालको फोन नम्बर छैन" : "Tenant phone number is required") : undefined}
+                className={cn(QUICK_ACTION_PILL_BASE, QUICK_ACTION_PILL_SIZE.desktop, QUICK_ACTION_PILL_TONE.emerald)}
+              >
+                {sendPendingSmsMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                ) : (
+                  <MessageSquare className="h-4 w-4 shrink-0 transition-transform duration-200 group-enabled:group-hover:scale-110" />
+                )}
+                <span>{sendPendingSmsMutation.isPending ? t("roomDetail.sendingSms") : t("roomDetail.sendSmsNotice")}</span>
               </button>
             )}
             <button
+              type="button"
               onClick={() => setIsEmailHistoryOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50/80 backdrop-blur-sm px-4 py-2.5 text-sm font-semibold text-violet-700 shadow-sm hover:bg-violet-100 hover:shadow-md active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/20"
+              className={cn(QUICK_ACTION_PILL_BASE, QUICK_ACTION_PILL_SIZE.desktop, QUICK_ACTION_PILL_TONE.violet)}
             >
-              <FileText className="h-4 w-4" />
-              {t("roomDetail.sentEmailsHistory")}
+              <FileText className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
+              <span>{t("roomDetail.sentEmailsHistory")}</span>
             </button>
           </div>
         </div>

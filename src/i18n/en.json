@@ -118,7 +118,8 @@
     "quickActions": "Quick Actions",
     "paid": "Paid",
     "partiallyPaid": "Partially Paid",
-    "unpaid": "Unpaid"
+    "unpaid": "Unpaid",
+    "viewRoom": "View Room"
   },
   "houses": {
     "title": "Houses",

@@ -271,15 +271,15 @@ export default function DashboardPage() {
         </div>
 
         {/* Nepali Month Navigator & Property Filter */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3">
           {/* House Filter */}
           {houses.length > 0 && (
-            <div className="flex min-h-11 sm:min-h-9 flex-1 sm:flex-none items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 shadow-2xs transition focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500">
+            <div className="flex min-h-11 sm:min-h-9 w-full sm:w-auto items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 shadow-2xs transition focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500">
               <Building2 className="h-4 w-4 text-slate-400 shrink-0" />
               <select
                 value={houseFilter}
                 onChange={(e) => setHouseFilter(e.target.value)}
-                className="w-full bg-transparent text-xs sm:text-sm font-medium text-slate-700 outline-hidden cursor-pointer"
+                className="w-full bg-transparent text-sm font-medium text-slate-700 outline-hidden cursor-pointer"
                 title={t("dashboard.allHouses")}
               >
                 <option value="">{t("dashboard.allHouses")}</option>
@@ -293,22 +293,22 @@ export default function DashboardPage() {
           )}
 
           {/* Month Stepper: Prev, Select, Next, and Today Shortcut */}
-          <div className="inline-flex min-h-11 sm:min-h-9 flex-1 sm:flex-none items-center justify-between rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+          <div className="flex min-h-11 sm:min-h-9 w-full sm:w-auto items-center justify-between rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
             <button
               onClick={handlePrevMonth}
               disabled={activeMonth === "all"}
               title={t("dashboard.prevMonth")}
-              className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
+              className="inline-flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
 
-            <div className="flex items-center gap-1.5 px-2">
+            <div className="flex min-w-0 items-center justify-center gap-1.5 px-2">
               <Calendar className="h-4 w-4 text-sky-600 shrink-0" />
               <select
                 value={activeMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                className="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 outline-hidden cursor-pointer max-w-[155px] sm:max-w-none"
+                className="bg-transparent text-sm font-semibold text-slate-800 outline-hidden cursor-pointer truncate max-w-[200px] sm:max-w-none"
               >
                 {availableMonths.map((m) => (
                   <option key={m} value={m}>
@@ -323,7 +323,7 @@ export default function DashboardPage() {
               onClick={handleNextMonth}
               disabled={activeMonth === "all"}
               title={t("dashboard.nextMonth")}
-              className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
+              className="inline-flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -333,7 +333,7 @@ export default function DashboardPage() {
           {todayNepaliMonth && !isCurrentMonth && (
             <button
               onClick={handleCurrentMonth}
-              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-xl bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 border border-sky-200 hover:bg-sky-100 active:scale-95 transition shadow-2xs cursor-pointer"
+              className="inline-flex min-h-10 sm:min-h-9 w-full sm:w-auto items-center justify-center gap-1 rounded-xl bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 border border-sky-200 hover:bg-sky-100 active:scale-95 transition shadow-2xs cursor-pointer"
             >
               {t("dashboard.currentMonth")}
             </button>

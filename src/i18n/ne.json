@@ -118,7 +118,8 @@
     "quickActions": "द्रुत कार्य",
     "paid": "सम्पन्न (Paid)",
     "partiallyPaid": "आंशिक (Partially Paid)",
-    "unpaid": "बाँकी (Unpaid)"
+    "unpaid": "बाँकी (Unpaid)",
+    "viewRoom": "कोठा हेर्नुहोस्"
   },
   "houses": {
     "title": "घरहरू",

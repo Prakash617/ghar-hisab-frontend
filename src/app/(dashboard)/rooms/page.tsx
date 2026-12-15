@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { roomsApi, housesApi } from "@/lib/api";
 import { useTranslation } from "@/i18n/provider";
@@ -22,6 +22,7 @@ import {
 function RoomsContent() {
   const { t, locale } = useTranslation();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const houseIdParam = searchParams.get("house_id") || searchParams.get("house");
 
@@ -54,12 +55,19 @@ function RoomsContent() {
   const createRoomMutation = useMutation({
     mutationFn: (data: { house: number; room_number: string; room_name?: string }) =>
       roomsApi.create(data),
-    onSuccess: () => {
+    onSuccess: (createdRoom: any) => {
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
       queryClient.invalidateQueries({ queryKey: ["houses"] });
       setIsAddOpen(false);
       setAddForm({ house: "", room_number: "", room_name: "" });
-      toast.success(locale === "ne" ? "नयाँ कोठा सफलतापूर्वक थपियो।" : "Room added successfully!");
+      toast.success(
+        locale === "ne"
+          ? "नयाँ कोठा थपियो! अब भाडावालको विवरण राख्नुहोस्।"
+          : "Room added! Now assign a tenant to get started."
+      );
+      if (createdRoom?.id) {
+        router.push(`/rooms/${createdRoom.id}?assign=1`);
+      }
     },
     onError: (err: any) => {
       toast.error(err?.message || (locale === "ne" ? "कोठा थप्न असफल।" : "Failed to add room."));

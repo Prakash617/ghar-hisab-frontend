@@ -1,6 +1,7 @@
 "use client";
 
-import { use, useState, useEffect } from "react";
+import { use, useState, useEffect, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { roomsApi, paymentsApi, tenantsApi, tenantDocumentsApi, emailApi, smsApi, tenantPortalApi } from "@/lib/api";
 import { useTranslation } from "@/i18n/provider";
@@ -60,6 +61,8 @@ import {
   RefreshCw,
   X,
   MessageCircle,
+  UserPlus,
+  DoorOpen,
 } from "lucide-react";
 
 function TenantPortalLinkBox({
@@ -201,7 +204,10 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
   const { id } = use(params);
   const roomId = parseInt(id);
   const { t, locale } = useTranslation();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
+  const hasAutoOpenedAssignRef = useRef(false);
 
   // Navigation & Display State
   const [showTenantProfile, setShowTenantProfile] = useState(false);
@@ -350,6 +356,21 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
     }
   }, [todayNepaliDate]);
 
+  // Auto-open Assign Tenant modal once when redirected after room creation (?assign=1)
+  useEffect(() => {
+    if (
+      !isLoading &&
+      data &&
+      !tenant &&
+      searchParams.get("assign") === "1" &&
+      !hasAutoOpenedAssignRef.current
+    ) {
+      hasAutoOpenedAssignRef.current = true;
+      openTenantModal();
+      router.replace(`/rooms/${roomId}`, { scroll: false });
+    }
+  }, [isLoading, data, tenant, searchParams, roomId, router]);
+
   // Open Record Lump-Sum Payment Modal with today's Nepali date
   const openPaymentModal = () => {
     setPaymentData({
@@ -403,7 +424,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
         water_price: "0",
         waste_price: "0",
         internet_price: "0",
-        initial_unit: 0,
+        initial_unit: nextPreviousUnits || 0,
         opening_balance: "0",
         security_deposit: "0",
       });
@@ -682,6 +703,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
       return tenantsApi.create(payload);
     },
     onSuccess: () => {
+      const wasNewTenant = !tenant?.id;
       queryClient.invalidateQueries({ queryKey: ["room", roomId] });
       queryClient.invalidateQueries({ queryKey: ["room"] });
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
@@ -692,7 +714,18 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
       queryClient.invalidateQueries({ queryKey: ["pending-preview", roomId] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       setIsTenantModalOpen(false);
-      toast.success("Tenant information saved successfully!");
+      if (wasNewTenant) {
+        setShowTenantProfile(true);
+      }
+      toast.success(
+        wasNewTenant
+          ? locale === "ne"
+            ? "भाडावाल सफलतापूर्वक थपियो! अब बिल र भुक्तानी ट्र्याक गर्न सक्नुहुन्छ।"
+            : "Tenant assigned! You can now view their details and start billing."
+          : locale === "ne"
+          ? "भाडावालको विवरण सफलतापूर्वक अद्यावधिक भयो।"
+          : "Tenant information saved successfully!"
+      );
     },
     onError: (err: any) => {
       toast.error(err?.message || "Failed to save tenant information.");
@@ -1004,6 +1037,14 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
                 <Eye className="h-4 w-4" />
                 {showTenantProfile ? t("roomDetail.hideTenantProfile") : t("roomDetail.viewTenantProfile")}
               </button>
+              <button
+                type="button"
+                onClick={() => setIsMoveOutOpen(true)}
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+              >
+                <LogOut className="h-4 w-4" />
+                {t("moveOut.buttonLabel")}
+              </button>
             </>
           ) : (
             <button
@@ -1017,7 +1058,108 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
         </div>
       </div>
 
+      {/* Vacant Room Setup Hero (shown on both mobile & desktop when no active tenant) */}
+      {!tenant && (
+        <div className="rounded-2xl border border-sky-200/90 bg-gradient-to-br from-sky-50 via-white to-indigo-50/70 p-5 sm:p-7 shadow-sm">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-sm shadow-sky-200">
+                <UserPlus className="h-6 w-6" />
+              </div>
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+                  <DoorOpen className="h-3.5 w-3.5" />
+                  {locale === "ne" ? "कोठा खाली छ" : "Room is Vacant"}
+                </span>
+                <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900">
+                  {locale === "ne"
+                    ? "नयाँ भाडावाल थप्नुहोस् र दरहरू सेट गर्नुहोस्"
+                    : "Assign a tenant to activate this room"}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 max-w-xl">
+                  {locale === "ne"
+                    ? "भाडावालको नाम, फोन नम्बर, मासिक भाडा, बिजुली/पानी दर र सुरुवाती मिटर युनिट राखेपछि मासिक बिलिङ र भुक्तानी ट्र्याक गर्न सुरु गर्न सक्नुहुन्छ।"
+                    : "Add the tenant's contact details, monthly rent, utility rates, and starting meter reading to begin billing and payment tracking."}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={openTenantModal}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-sky-600 px-5 py-3 text-sm font-bold text-white shadow-sm shadow-sky-200 transition-all hover:bg-sky-700 active:scale-[0.98] cursor-pointer"
+            >
+              <UserPlus className="h-4 w-4" />
+              {t("roomDetail.assignTenant")}
+            </button>
+          </div>
+
+          {/* Smooth 3-step guide */}
+          <div className="mt-5 grid gap-2.5 sm:grid-cols-3 border-t border-sky-200/60 pt-4">
+            <div className="flex items-center gap-2.5 rounded-xl bg-white/90 border border-sky-200/80 px-3.5 py-2.5">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-600 text-xs font-bold text-white">1</span>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-slate-900 truncate">
+                  {locale === "ne" ? "भाडावाल र दर सेट गर्नुहोस्" : "Assign Tenant & Rates"}
+                </p>
+                <p className="text-[11px] text-slate-500 truncate">
+                  {locale === "ne" ? "अहिले गर्नुपर्ने कदम" : "Current step"}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5 rounded-xl bg-white/60 border border-slate-200/70 px-3.5 py-2.5">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-600">2</span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-700 truncate">
+                  {locale === "ne" ? "मासिक बिल बनाउनुहोस्" : "Create Monthly Bills"}
+                </p>
+                <p className="text-[11px] text-slate-500 truncate">
+                  {locale === "ne" ? "मिटर युनिट र भाडा स्वतः हिसाब" : "Auto-calculated from rates"}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5 rounded-xl bg-white/60 border border-slate-200/70 px-3.5 py-2.5">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-600">3</span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-700 truncate">
+                  {locale === "ne" ? "भुक्तानी र रसिद ट्र्याक गर्नुहोस्" : "Track Payments & Receipts"}
+                </p>
+                <p className="text-[11px] text-slate-500 truncate">
+                  {locale === "ne" ? "WhatsApp/SMS बिल पठाउनुहोस्" : "Share bills via WhatsApp/SMS"}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Past tenants archive when room became vacant after a move-out */}
+          {pastTenants.length > 0 && (
+            <div className="mt-4 border-t border-sky-200/60 pt-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                {t("moveOut.pastTenants")} ({pastTenants.length})
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {pastTenants.map((pt: any) => (
+                  <div
+                    key={pt.id}
+                    className="rounded-xl border border-slate-200/90 bg-white/90 px-3 py-2 text-xs flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-800 truncate">{pt.full_name || pt.name}</p>
+                      <p className="text-[11px] text-slate-500 truncate">{pt.phone_number || pt.contact || "-"}</p>
+                    </div>
+                    <span className="text-[11px] font-medium text-slate-600 shrink-0">
+                      {t("moveOut.movedOutOn")}: {pt.moved_out_date || "-"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Mobile Segmented Tab Controls (md:hidden) */}
+      {(tenant || payments.length > 0 || recentReceipts.length > 0) && (
       <div className="md:hidden">
         <div className="grid grid-cols-4 gap-1 rounded-2xl bg-slate-100 p-1 text-[11px] font-semibold text-slate-600 shadow-inner">
           <button
@@ -1088,8 +1230,10 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
           </button>
         </div>
       </div>
+      )}
 
       {/* Mobile Content Container (md:hidden) */}
+      {(tenant || payments.length > 0 || recentReceipts.length > 0) && (
       <div className="md:hidden space-y-4">
         {mobileTab === "bills" && (
           <div className="space-y-3.5 pb-16">
@@ -1779,8 +1923,10 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
           </div>
         )}
       </div>
+      )}
 
       {/* Desktop View (hidden md:block) */}
+      {(tenant || payments.length > 0 || recentReceipts.length > 0) && (
       <div className="hidden md:block space-y-6">
       {/* Opening Balance Warning */}
       {tenant && parseFloat(openingBalance) > 0 && parseFloat(openingBalanceRemaining) > 0 && (
@@ -2306,6 +2452,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
         </div>
       </div>
       </div>
+      )}
 
       {/* 1) Record Payment Modal (Simple) */}
       <Dialog open={isPaymentOpen} onOpenChange={setIsPaymentOpen}>
@@ -4096,7 +4243,15 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
         tenant={tenant || null}
         todayNepaliDate={todayNepaliDate}
         nextPreviousUnits={nextPreviousUnits}
-        onCompleted={() => queryClient.invalidateQueries({ queryKey: ["room", roomId] })}
+        onCompleted={() => {
+          setShowTenantProfile(false);
+          queryClient.invalidateQueries({ queryKey: ["room", roomId] });
+          queryClient.invalidateQueries({ queryKey: ["rooms"] });
+          queryClient.invalidateQueries({ queryKey: ["houses"] });
+          queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+          queryClient.invalidateQueries({ queryKey: ["payments"] });
+          queryClient.invalidateQueries({ queryKey: ["receipts"] });
+        }}
       />
 
       <Dialog open={!!previewMeterPhoto} onOpenChange={(open) => !open && setPreviewMeterPhoto(null)}>
@@ -4121,7 +4276,8 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
       </Dialog>
 
       {/* Mobile Thumb-Zone Quick Action Dock */}
-      {mobileTab === "bills" &&
+      {tenant &&
+        mobileTab === "bills" &&
         !isAddBillOpen &&
         !isPaymentOpen &&
         !viewingBill &&

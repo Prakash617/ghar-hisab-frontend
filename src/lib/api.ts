@@ -234,19 +234,37 @@ export const tenantsApi = {
 
 // Tenant Documents API
 export const tenantDocumentsApi = {
-  upload: (formData: FormData) =>
-    fetch(`${API_BASE}/api/tenant-documents/`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${getAccessToken()}`,
-      },
-      body: formData,
-    }).then(async (r) => {
-      if (!r.ok) {
-        const err = await r.json().catch(() => ({}));
-        throw new Error(err.detail || err.error || "Failed to upload document");
+  upload: (formData: FormData, onProgress?: (percent: number) => void) =>
+    new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${API_BASE}/api/tenant-documents/`);
+      const token = getAccessToken();
+      if (token) {
+        xhr.setRequestHeader("Authorization", `Bearer ${token}`);
       }
-      return r.json();
+      if (onProgress) {
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable && event.total > 0) {
+            onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+          }
+        };
+      }
+      xhr.onload = () => {
+        let data: any = {};
+        try {
+          data = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+        } catch {
+          data = {};
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          onProgress?.(100);
+          resolve(data);
+        } else {
+          reject(new Error(data.detail || data.error || "Failed to upload document"));
+        }
+      };
+      xhr.onerror = () => reject(new Error("Network error while uploading document"));
+      xhr.send(formData);
     }),
 
   delete: (id: number) =>

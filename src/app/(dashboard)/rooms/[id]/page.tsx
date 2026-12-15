@@ -299,6 +299,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
   const [isDocModalOpen, setIsDocModalOpen] = useState(false);
   const [docName, setDocName] = useState("");
   const [docFile, setDocFile] = useState<File | null>(null);
+  const [docUploadProgress, setDocUploadProgress] = useState<number>(0);
   const [previewDoc, setPreviewDoc] = useState<{ url: string; name: string } | null>(null);
 
   // Queries
@@ -770,20 +771,23 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
   const uploadDocMutation = useMutation({
     mutationFn: async () => {
       if (!docFile || !tenant?.id) return;
+      setDocUploadProgress(0);
       const fd = new FormData();
       fd.append("tenant", String(tenant.id));
       fd.append("document", docFile);
       if (docName) fd.append("name", docName);
-      return tenantDocumentsApi.upload(fd);
+      return tenantDocumentsApi.upload(fd, (pct) => setDocUploadProgress(pct));
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["room", roomId] });
       setIsDocModalOpen(false);
       setDocName("");
       setDocFile(null);
+      setDocUploadProgress(0);
       toast.success("Document uploaded successfully.");
     },
     onError: (err: any) => {
+      setDocUploadProgress(0);
       toast.error(err?.message || "Failed to upload document.");
     },
   });
@@ -4002,15 +4006,38 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
                 type="file"
                 onChange={(e) => setDocFile(e.target.files?.[0] || null)}
                 required
+                disabled={uploadDocMutation.isPending}
                 className="mt-1"
               />
             </div>
+            {uploadDocMutation.isPending && (
+              <div className="space-y-1.5 rounded-xl border border-sky-200 bg-sky-50/70 p-3">
+                <div className="flex items-center justify-between text-xs font-semibold text-sky-900">
+                  <span>
+                    {docUploadProgress >= 100
+                      ? locale === "ne"
+                        ? "Cloudinary मा सेभ हुँदैछ..."
+                        : "Saving to Cloudinary..."
+                      : t("roomDetail.uploading")}
+                  </span>
+                  <span className="tabular-nums font-bold">{docUploadProgress}%</span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-sky-200/80">
+                  <div
+                    className="h-full rounded-full bg-sky-600 transition-all duration-200 ease-out"
+                    style={{ width: `${docUploadProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
             <div className="sticky bottom-0 bg-white z-10 pt-3 border-t border-slate-100 flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setIsDocModalOpen(false)}>
+              <Button type="button" variant="outline" disabled={uploadDocMutation.isPending} onClick={() => setIsDocModalOpen(false)}>
                 {t("common.cancel")}
               </Button>
               <Button type="submit" disabled={uploadDocMutation.isPending || !docFile}>
-                {uploadDocMutation.isPending ? t("roomDetail.uploading") : t("roomDetail.uploadDocument")}
+                {uploadDocMutation.isPending
+                  ? `${t("roomDetail.uploading")} (${docUploadProgress}%)`
+                  : t("roomDetail.uploadDocument")}
               </Button>
             </div>
           </form>
@@ -4052,21 +4079,36 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
             )}
           </DialogHeader>
           <div className="mt-4 flex items-center justify-center min-h-[300px] max-h-[75vh] overflow-auto bg-slate-100/60 rounded-xl p-2">
-            {previewDoc && (
-              previewDoc.url.toLowerCase().match(/\.(jpeg|jpg|png|webp|gif|svg)(\?.*)?$/) ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={previewDoc.url}
-                  alt={previewDoc.name}
-                  className="max-h-[70vh] w-auto max-w-full rounded-lg object-contain shadow-xs"
-                />
-              ) : previewDoc.url.toLowerCase().match(/\.pdf(\?.*)?$/) ? (
-                <iframe
-                  src={previewDoc.url}
-                  className="w-full h-[70vh] rounded-lg border border-slate-200"
-                  title={previewDoc.name}
-                />
-              ) : (
+            {previewDoc && (() => {
+              const lowerUrl = previewDoc.url.toLowerCase();
+              const lowerName = (previewDoc.name || "").toLowerCase();
+              const isPdf = Boolean(lowerUrl.match(/\.pdf(\?.*)?$/) || lowerName.endsWith(".pdf"));
+              const isImage =
+                !isPdf &&
+                Boolean(
+                  lowerUrl.match(/\.(jpeg|jpg|png|webp|gif|svg|avif)(\?.*)?$/) ||
+                    lowerUrl.includes("/image/upload/")
+                );
+              if (isImage) {
+                return (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={previewDoc.url}
+                    alt={previewDoc.name}
+                    className="max-h-[70vh] w-auto max-w-full rounded-lg object-contain shadow-xs"
+                  />
+                );
+              }
+              if (isPdf) {
+                return (
+                  <iframe
+                    src={previewDoc.url}
+                    className="w-full h-[70vh] rounded-lg border border-slate-200"
+                    title={previewDoc.name}
+                  />
+                );
+              }
+              return (
                 <div className="text-center p-8">
                   <FileText className="h-16 w-16 text-slate-400 mx-auto mb-3" />
                   <p className="font-semibold text-slate-800">{previewDoc.name}</p>
@@ -4081,8 +4123,8 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
                     <Download className="h-4 w-4" /> {t("roomDetail.downloadFile")}
                   </a>
                 </div>
-              )
-            )}
+              );
+            })()}
           </div>
         </DialogContent>
       </Dialog>
